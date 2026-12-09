@@ -19,7 +19,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-const ROOT = path.resolve(__dirname, "..", "web");
+const ROOT = path.resolve(__dirname, "..", "docs", "web");
 const PORT = Number(process.argv[2] || process.env.PORT || 8140);
 const LAN = !process.argv.includes("--local");
 

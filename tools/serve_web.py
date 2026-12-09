@@ -26,7 +26,7 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "web")
 ROOT = os.path.abspath(ROOT)
 
 # 显式给 MIME，不依赖系统的 mimetypes（不同 Windows 版本对 .wasm 的判定不一样）
@@ -99,7 +99,7 @@ def main():
     local_url = "http://localhost:%d/" % port
 
     if not os.path.isdir(ROOT):
-        sys.exit("找不到 web 目录：%s（请把本脚本所在的 tools 目录和 web 目录放在同一层）" % ROOT)
+        sys.exit("找不到网页目录：%s（网页应位于 docs/web/）" % ROOT)
 
     handler = functools.partial(Handler, directory=ROOT)
     try:

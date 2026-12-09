@@ -44,7 +44,7 @@ def need(path, what):
 
 
 def ensure_samples():
-    dst = os.path.join(ROOT, "web", "samples")
+    dst = os.path.join(ROOT, "docs", "web", "samples")
     os.makedirs(dst, exist_ok=True)
     for name, src in SAMPLE_SRC.items():
         out = os.path.join(dst, name)
@@ -63,7 +63,7 @@ def build_dist():
         shutil.rmtree(DIST)
     os.makedirs(DIST)
 
-    web = os.path.join(ROOT, "web")
+    web = os.path.join(ROOT, "docs", "web")
     web_dst = os.path.join(DIST, "web")
     os.makedirs(web_dst, exist_ok=True)
     for f in WEB_FILES:

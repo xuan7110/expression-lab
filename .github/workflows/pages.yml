@@ -1,7 +1,9 @@
-# 把 web/ 目录发布到 GitHub Pages
+# 把 docs/web/ 目录发布到 GitHub Pages
 #
 # 为什么用 Actions 而不是「Settings → Pages → 选分支目录」：
-#   后者只能发布仓库根或 /docs，而网页在 web/ 子目录里。
+#   如果选 /docs，入口会变成 https://<用户名>.github.io/<仓库名>/web/，
+#   而且 docs 里还有设计文档会被一起公开；
+#   用 Actions 直接把 docs/web 作为站点根发布，入口才是干净的仓库根地址。
 #
 # 首次使用前要做一次设置：
 #   Settings → Pages → Build and deployment → Source 选「GitHub Actions」
@@ -38,10 +40,10 @@ jobs:
       - name: 配置 Pages
         uses: actions/configure-pages@v5
 
-      - name: 打包 web 目录
+      - name: 打包网页目录
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: docs/web
 
       - name: 发布
         id: deployment
