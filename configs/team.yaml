@@ -1,0 +1,42 @@
+# 小组自采数据集 · 训练配置（ResNet-18）
+#
+# 用法：
+#   python train.py --config configs/team.yaml
+#   python train.py --config configs/team.yaml --set lr=0.0001 epochs=60   # 临时覆盖，不改文件
+#
+# 所有字段名必须和 src/fer/config.py 的 Config 一致，写错会直接报错。
+
+# ── 数据 ──────────────────────────────────────────────────────
+root: "."                                    # 项目根，manifest 里的 relpath 相对它
+manifest: models/team/splits/team_files.csv  # 清单：237 张原图 → 裁剪 → 按组划分 → 训练集增强到 1000 张
+classes: [angry, happy, sad, surprised]
+img_size: 224                                # 和 AffectNet 模型一致，网页预处理可复用
+batch_size: 32
+num_workers: 0                               # Windows + notebook 用 0 最稳；只跑 train.py 可以改 4
+views_per_face: 4                            # 每轮每张脸抽 4 个增强视角（离线增强的副本就是给这里用的）
+
+# ── 线上数据增强 ──────────────────────────────────────────────
+rrc_scale_min: 0.78                          # RandomResizedCrop 的面积下限
+rotation: 12                                 # 随机旋转 ±12°
+jitter: [0.25, 0.25, 0.25, 0.05]             # 亮度 / 对比度 / 饱和度 / 色相
+erasing_prob: 0.25                           # 随机擦除概率
+
+# ── 模型 ──────────────────────────────────────────────────────
+arch: resnet18                               # 固定用 ResNet-18（11M 参数，小数据集 + 预训练最稳）
+dropout: 0.45
+pretrained: true                             # ImageNet 预训练（权重已缓存在 ~/.cache/paddle）
+
+# ── 优化 ──────────────────────────────────────────────────────
+epochs: 40
+lr: 0.0003
+weight_decay: 0.05
+warmup_epochs: 5                             # 线性 warmup，之后余弦退火
+label_smoothing: 0.1
+ema_decay: 0.999                             # 权重指数滑动平均
+grad_clip: 1.0                               # 全局梯度裁剪
+select_metric: macro_f1                      # 用 macro-F1 选最优权重（loss | acc | macro_f1）
+patience: 12                                 # 早停：连续 12 轮没提升就停
+seed: 42
+
+# ── 输出 ──────────────────────────────────────────────────────
+out_dir: models/team                         # checkpoints / logs / figures / metrics.json 都写这里

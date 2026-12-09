@@ -1,0 +1,42 @@
+# AffectNet + 自建数据集 · 训练配置（ResNet-18，项目里已训好的那个模型）
+#
+# 用法：
+#   python train.py --config configs/affectnet.yaml
+#
+# 这份配置复现的是 models/affectnet/ 里那次训练（test acc 0.8670）。
+# 注意：改了 manifest / 超参后指纹会变，旧的 checkpoints/state.json 不能续训，会从头开始。
+
+# ── 数据 ──────────────────────────────────────────────────────
+root: "."
+manifest: models/affectnet/splits/splits_v3_files.csv
+classes: [angry, happy, sad, surprised]
+img_size: 224
+batch_size: 32
+num_workers: 4
+views_per_face: 1                            # AffectNet 的增强副本是同脸多视角，每轮抽 1 个
+
+# ── 线上数据增强 ──────────────────────────────────────────────
+rrc_scale_min: 0.78
+rotation: 12
+jitter: [0.25, 0.25, 0.25, 0.05]
+erasing_prob: 0.25
+
+# ── 模型 ──────────────────────────────────────────────────────
+arch: resnet18
+dropout: 0.45
+pretrained: true
+
+# ── 优化 ──────────────────────────────────────────────────────
+epochs: 30
+lr: 0.0003
+weight_decay: 0.05
+warmup_epochs: 5
+label_smoothing: 0.1
+ema_decay: 0.999
+grad_clip: 1.0
+select_metric: macro_f1
+patience: 10
+seed: 42
+
+# ── 输出 ──────────────────────────────────────────────────────
+out_dir: models/affectnet

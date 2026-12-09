@@ -1,0 +1,43 @@
+{
+  "checkpoint": "models/affectnet/checkpoints/best.pdparams",
+  "opset": 11,
+  "models": [
+    {
+      "name": "paddle-gpu-fp32",
+      "acc": 0.867,
+      "macro_f1": 0.8666,
+      "latency_ms_per_image": 0.55,
+      "pred_hist": [
+        247,
+        251,
+        244,
+        258
+      ]
+    },
+    {
+      "name": "onnx-fp32",
+      "acc": 0.867,
+      "macro_f1": 0.8666,
+      "latency_ms_per_image": 0.8,
+      "pred_hist": [
+        247,
+        251,
+        244,
+        258
+      ]
+    },
+    {
+      "name": "onnx-int8",
+      "acc": 0.866,
+      "macro_f1": 0.8655,
+      "latency_ms_per_image": 0.94,
+      "pred_hist": [
+        245,
+        255,
+        245,
+        255
+      ]
+    }
+  ],
+  "n_eval": 1000
+}

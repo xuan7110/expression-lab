@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>表情识别 · Expression Lab</title>
+<meta name="description" content="在浏览器本地完成人脸检测与表情识别：上传或拍摄照片，自动找脸、裁脸、推理，给出生气 / 高兴 / 悲伤 / 惊讶四类概率。" />
+<link rel="icon" href="./icons/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="./icons/icon-16.png" />
+<link rel="apple-touch-icon" href="./icons/icon-180.png" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<!-- 全屏拖拽提示 -->
+<div class="veil" id="veil" aria-hidden="true">
+  <div class="veil-inner">
+    <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 32V12" /><path d="M15 21l9-9 9 9" /><path d="M8 32v6h32v-6" />
+    </svg>
+    <p>松开鼠标，照片就进来了</p>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="org org-school">
+    <img src="./assets/logo-school.jpg" alt="深圳信息职业技术学院校徽" width="34" height="34" />
+    <span class="org-name">
+      <strong>深圳信息职业技术学院</strong>
+      <em>Shenzhen University of Information Technology</em>
+    </span>
+  </div>
+
+  <a class="brand" href="./" aria-label="表情识别首页">
+    <span class="brand-mark" aria-hidden="true">
+      <img src="./icons/icon-128.png" alt="" width="34" height="34" />
+    </span>
+    <span class="brand-text">
+      <strong>表情识别</strong>
+      <em>Expression Lab</em>
+    </span>
+  </a>
+
+  <div class="topbar-right">
+    <div class="status" id="status" data-state="loading">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="status-text" id="meta">正在加载模型…</span>
+    </div>
+    <img class="org-college" src="./assets/logo-college.jpg" alt="人工智能学院院徽" width="34" height="34" />
+  </div>
+</header>
+
+<!-- 首页：底层是几乎平的照片墙（Three.js），右边是开始入口 -->
+<section class="hero" id="hero">
+  <div class="hero-field">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="hero-scrim" aria-hidden="true"></div>
+  </div>
+
+  <div class="hero-copy">
+    <p class="hero-kicker">Expression Lab</p>
+    <h1 class="hero-title">让机器读懂<br />一张脸的情绪</h1>
+    <p class="hero-desc">
+      上传或拍摄照片，浏览器自己找脸、裁脸、跑模型，给出四类情绪的概率。
+      照片不会离开这台电脑。
+    </p>
+
+    <div class="hero-actions">
+      <button class="btn btn-primary btn-lg" type="button" id="btn-start">
+        开始识别
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M4 9l4 4 4-4" /></svg>
+      </button>
+      <span class="hero-hint">或向下滚动</span>
+    </div>
+
+    <!-- 数据条：滚到首屏时数字从 0 涨上去（见 app.js 的 countUpGroup） -->
+    <dl class="hero-stats" id="hero-stats">
+      <div>
+        <dt><b data-count="1072">1072</b></dt>
+        <dd>张图片</dd>
+      </div>
+      <div>
+        <dt><b data-count="237">237</b></dt>
+        <dd>张独立人脸</dd>
+      </div>
+      <div>
+        <dt><b data-count="4">4</b></dt>
+        <dd>类情绪</dd>
+      </div>
+      <div>
+        <dt><b data-count="94.6" data-decimals="1">94.6</b><i>%</i></dt>
+        <dd>验证集准确率</dd>
+      </div>
+    </dl>
+
+    <ul class="hero-legend">
+      <li data-emotion="angry"><i></i>生气</li>
+      <li data-emotion="happy"><i></i>高兴</li>
+      <li data-emotion="sad"><i></i>悲伤</li>
+      <li data-emotion="surprised"><i></i>惊讶</li>
+    </ul>
+  </div>
+
+  <p class="hero-tip">按住拖动，照片墙会跟着转</p>
+
+  <a class="scroll-cue" href="#app" aria-label="向下滚动到识别工具">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+  </a>
+</section>
+
+<main class="page" id="app">
+
+  <!-- 模型切换：默认是小组自采数据集训练的模型 -->
+  <section class="modelbar" id="modelbar" aria-label="选择识别模型">
+    <span class="modelbar-label">识别模型</span>
+    <div class="seg" role="radiogroup" aria-label="识别模型">
+      <button class="seg-btn is-on" type="button" role="radio" aria-checked="true" data-model="team">
+        <strong>小组自采数据集</strong>
+        <em>默认 · 4 位同学自拍，1072 张</em>
+      </button>
+      <button class="seg-btn" type="button" role="radio" aria-checked="false" data-model="affectnet">
+        <strong>AffectNet 公开集</strong>
+        <em>对照 · 公开数据集</em>
+      </button>
+    </div>
+  </section>
+
+  <!-- 上传区：左边拖拽上传，右边拍照 -->
+  <section class="uploader" id="uploader">
+    <div class="uploader-head">
+      <p>上传或拍摄照片，自动找脸、裁脸、推理，给出 <b>生气 / 高兴 / 悲伤 / 惊讶</b> 四类概率</p>
+      <span class="pill">本地推理 · 照片不出本机</span>
+    </div>
+
+    <div class="upload-card">
+
+      <div class="drop reveal" id="drop" role="button" tabindex="0" aria-label="上传照片：点击选择，或把图片拖进来" style="--d:1">
+        <svg class="drop-ring" aria-hidden="true"><rect x="1" y="1" rx="24" ry="24" /></svg>
+
+        <div class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="10" width="36" height="28" rx="5" />
+            <circle cx="24" cy="22" r="5.5" />
+            <path d="M14 34c2-3.6 5.2-5.4 10-5.4s8 1.8 10 5.4" />
+            <path class="plus" d="M38 5v7M34.5 8.5h7" />
+          </svg>
+        </div>
+
+        <div class="drop-copy">
+          <p class="drop-title">
+            <span class="t-full">点击选择照片，或直接拖到这里</span>
+            <span class="t-compact">继续添加照片，或把新照片拖到这里</span>
+          </p>
+          <p class="drop-hint">JPG / PNG / WEBP · 支持一次选多张</p>
+        </div>
+
+        <span class="btn btn-primary drop-btn">选择照片</span>
+        <p class="drop-note">照片只在这台电脑的浏览器里处理，不会上传到任何服务器</p>
+
+        <input id="file" type="file" accept="image/*" multiple hidden />
+      </div>
+
+      <div class="shoot reveal" id="shoot" role="button" tabindex="0" aria-label="拍照识别：用摄像头拍一张" style="--d:2">
+        <div class="shoot-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 16h6l3-4h14l3 4h6a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V18a2 2 0 0 1 2-2z" />
+            <circle cx="24" cy="27" r="7" />
+          </svg>
+        </div>
+        <div class="shoot-copy">
+          <p class="shoot-title">拍照识别</p>
+          <p class="shoot-hint">用摄像头拍一张，直接加入队列</p>
+        </div>
+        <span class="btn shoot-btn">打开摄像头</span>
+      </div>
+
+    </div>
+
+    <div class="samples reveal" id="samples" style="--d:3">
+      <span class="samples-label">手边没有照片？</span>
+      <button class="chip" type="button" data-src="./samples/team/happy.jpg">小组数据集 · 高兴</button>
+      <button class="chip" type="button" data-src="./samples/team/angry.jpg">小组数据集 · 生气</button>
+      <button class="chip" type="button" data-src="./samples/team/sad.jpg">小组数据集 · 悲伤</button>
+      <button class="chip" type="button" data-src="./samples/team/surprised.jpg">小组数据集 · 惊讶</button>
+      <button class="chip" type="button" data-src="./samples/selfie_01.jpg">自拍 · 未裁剪</button>
+      <button class="chip" type="button" data-src="./samples/selfie_02.jpg">自拍 · 未裁剪 2</button>
+      <button class="chip" type="button" data-src="./samples/happy_156.jpg">AffectNet · 高兴</button>
+      <button class="chip" type="button" data-src="./samples/sad_468.jpg">AffectNet · 改标为生气</button>
+      <button class="chip chip-all" type="button" data-src="all">一次试全部样例</button>
+    </div>
+  </section>
+
+  <!-- 结果区 -->
+  <section class="board" id="board" hidden>
+
+    <!-- 照片队列 -->
+    <div class="strip" id="strip">
+      <div class="strip-head">
+        <div class="strip-title">
+          <h2>照片队列</h2>
+          <span class="count" id="queue-count">0 张</span>
+          <span class="progress" aria-hidden="true"><i id="queue-bar"></i></span>
+        </div>
+        <div class="strip-actions">
+          <button class="btn" type="button" id="btn-add">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10" /></svg>
+            继续添加
+          </button>
+          <button class="btn" type="button" id="btn-shoot">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5h2.2L5.4 4h5.2l1.2 1.5H14v7H2z" /><circle cx="8" cy="9" r="2.3" /></svg>
+            拍照识别
+          </button>
+          <button class="btn btn-quiet" type="button" id="btn-clear">清空全部</button>
+        </div>
+      </div>
+      <div class="strip-track" id="thumbs" role="listbox" aria-label="已上传的照片"></div>
+    </div>
+
+    <div class="bento" id="bento">
+
+      <!-- 原图 + 检测框 -->
+      <article class="card viewer" id="viewer-card">
+        <header class="card-head">
+          <div class="viewer-title">
+            <span class="idx" id="v-idx">01 / 01</span>
+            <span class="fname" id="v-name">—</span>
+          </div>
+          <div class="viewer-tools">
+            <button class="icon-btn" type="button" id="v-replace" title="重新上传这一张" aria-label="重新上传这一张">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 8a5.2 5.2 0 1 1-1.7-3.85" /><path d="M13.4 2.6v3.2h-3.2" /></svg>
+            </button>
+            <button class="icon-btn danger" type="button" id="v-delete" title="删除这一张" aria-label="删除这一张">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+            </button>
+            <span class="tools-sep" aria-hidden="true"></span>
+            <button class="icon-btn" type="button" id="v-prev" aria-label="上一张">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5" /></svg>
+            </button>
+            <button class="icon-btn" type="button" id="v-next" aria-label="下一张">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5" /></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="stage" id="viewer" data-status="queued">
+          <div class="stage-frame">
+            <canvas id="cv-orig"></canvas>
+            <svg class="overlay" id="overlay" aria-hidden="true" preserveAspectRatio="none"></svg>
+            <span class="scanline" aria-hidden="true"></span>
+          </div>
+          <div class="stage-empty" id="viewer-empty">
+            <span class="spinner" aria-hidden="true"></span>
+            <p id="viewer-empty-text">正在识别…</p>
+          </div>
+        </div>
+
+        <footer class="viewer-foot">
+          <span class="key"><i class="k-face"></i>检测到的人脸</span>
+          <span class="key"><i class="k-crop"></i>实际送去推理的方脸</span>
+          <span class="dim" id="v-dim">—</span>
+        </footer>
+      </article>
+
+      <!-- 结论 -->
+      <article class="card verdict" id="verdict-card" data-emotion="uncertain">
+        <header class="card-head">
+          <h3>识别结果</h3>
+          <span class="tag" id="v-tag">RESNET-18 · INT8</span>
+        </header>
+        <div class="verdict-main">
+          <div class="face" id="face" aria-hidden="true"></div>
+          <div class="verdict-word">
+            <span id="verdict">—</span>
+            <em id="verdict-en"></em>
+          </div>
+          <div class="ring" id="ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52" />
+              <circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="52" pathLength="100" />
+            </svg>
+            <span class="ring-val"><b id="ring-num">0.0</b><i>%</i></span>
+          </div>
+        </div>
+        <p class="verdict-note" id="verdict-note"></p>
+      </article>
+
+      <!-- 概率 -->
+      <article class="card probs">
+        <header class="card-head">
+          <h3>四类概率</h3>
+          <span class="tag">SOFTMAX</span>
+        </header>
+        <div class="bars" id="bars"></div>
+      </article>
+
+      <!-- 模型输入 -->
+      <article class="card crop">
+        <header class="card-head">
+          <h3>模型真正看到的</h3>
+          <span class="tag">224 × 224</span>
+        </header>
+        <div class="crop-frame">
+          <canvas id="cv-crop"></canvas>
+        </div>
+        <p class="crop-note" id="crop-note">—</p>
+      </article>
+
+      <!-- 明细 -->
+      <article class="card meta">
+        <header class="card-head">
+          <h3>识别明细</h3>
+          <span class="tag">DETAIL</span>
+        </header>
+        <dl class="detail" id="detail"></dl>
+      </article>
+
+      <!-- 批次概览 -->
+      <article class="card summary">
+        <header class="card-head">
+          <h3>批次概览</h3>
+          <div class="head-tools">
+            <span class="tag" id="sum-tag">0 张</span>
+            <button class="mini-btn" type="button" id="btn-export" disabled title="导出数据表格（不含图片）">CSV</button>
+            <button class="mini-btn is-strong" type="button" id="btn-export-pdf" disabled title="生成带图片的识别报告，可在打印窗口另存为 PDF">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 1.8h5.2l3.3 3.3v9.1h-8.5z" /><path d="M8.7 1.8v3.3h3.3" /><path d="M5.8 9h4.4M5.8 11.4h2.8" /></svg>
+              导出报告
+            </button>
+          </div>
+        </header>
+        <div class="stack" id="sum-stack" aria-hidden="true"></div>
+        <div class="sum-legend" id="sum-legend"></div>
+        <div class="sum-stats" id="sum-stats"></div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- 关于模型：只讲小组自采数据集这一个模型 -->
+  <section class="info" id="info">
+    <header class="info-head">
+      <p class="info-kicker">ABOUT THE MODEL</p>
+      <h2>关于这个模型</h2>
+    </header>
+
+    <!-- 01 功能介绍 -->
+    <article class="info-block">
+      <h3><span>01</span>功能介绍</h3>
+      <div class="info-grid">
+        <div class="info-card">
+          <h4>三种入口</h4>
+          <p>点击选择、把照片拖进页面、或者用摄像头拍一张；一次最多排队 24 张，逐张自动处理。</p>
+        </div>
+        <div class="info-card">
+          <h4>自动找脸、裁脸</h4>
+          <p>先检测出面积最大的一张脸，再以它为中心外扩成正方形；已经是方脸的图会跳过裁剪。</p>
+        </div>
+        <div class="info-card">
+          <h4>四类概率 + 拒识</h4>
+          <p>给出生气 / 高兴 / 悲伤 / 惊讶四类的概率；最高概率低于 45% 时判为「不确定」，不硬给结论。</p>
+        </div>
+        <div class="info-card">
+          <h4>看得见的中间结果</h4>
+          <p>原图上的检测框、真正送去推理的 224×224 裁图、检测与推理耗时都会显示出来。</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02 技术细节 -->
+    <article class="info-block">
+      <h3><span>02</span>技术细节</h3>
+
+      <!-- 一张照片的旅程：滚动到视口后逐段点亮（见 app.js 的 litOnEnter） -->
+      <figure class="pipeline" id="pipeline">
+        <ol class="pipe-track">
+          <li class="pipe-step">
+            <span class="pipe-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="1.6" /><path d="M21 15l-4.5-4.5L7 20" /></svg>
+            </span>
+            <b>上传照片</b>
+            <em>任意尺寸，长边超 1600px 先缩小</em>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><circle cx="12" cy="12" r="2.6" /></svg>
+            </span>
+            <b>人脸检测</b>
+            <em>BlazeFace，多脸取面积最大</em>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v13a2 2 0 0 0 2 2h13" /><rect x="9" y="6" width="9" height="9" rx="1.5" /></svg>
+            </span>
+            <b>方形裁剪</b>
+            <em>以脸为中心外扩成正方形</em>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
+            </span>
+            <b>缩放归一化</b>
+            <em>224×224，ImageNet mean / std</em>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="2" /><path d="M7 8V5M12 8V5M17 8V5M7 19v-3M12 19v-3M17 19v-3" /></svg>
+            </span>
+            <b>ResNet-18</b>
+            <em>11.19M 参数，int8 量化 11.3 MB</em>
+          </li>
+          <li class="pipe-step">
+            <span class="pipe-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16" /><rect x="4" y="12" width="3.6" height="5" rx="1" /><rect x="10.2" y="8" width="3.6" height="9" rx="1" /><rect x="16.4" y="4" width="3.6" height="13" rx="1" /></svg>
+            </span>
+            <b>四类概率</b>
+            <em>softmax + 45% 拒识阈值</em>
+          </li>
+        </ol>
+      </figure>
+
+      <ol class="steps">
+        <li><b>解码</b>长边超过 1600px 的图先等比缩小 —— 再大对识别没有帮助，只会拖慢检测。</li>
+        <li><b>检脸</b>MediaPipe BlazeFace（short range，本地 wasm + tflite），多脸时取面积最大的一张。</li>
+        <li><b>裁脸</b>以人脸框为中心外扩成正方形，直接缩到 224×224。</li>
+        <li><b>归一化</b>像素除以 255，再按 ImageNet 的 mean / std 标准化，通道顺序 CHW —— 和训练时完全一致。</li>
+        <li><b>推理</b>onnxruntime-web，WASM 单线程（不依赖 SharedArrayBuffer），跑 int8 量化后 11.3 MB 的模型。</li>
+        <li><b>输出</b>模型只输出 logits，softmax 和 45% 的拒识阈值都在前端做，以后要做温度标定也不用改模型。</li>
+      </ol>
+      <dl class="kv">
+        <div><dt>前端</dt><dd>原生 ES Module，无框架；首页照片墙用 Three.js</dd></div>
+        <div><dt>人脸检测</dt><dd>MediaPipe BlazeFace short range</dd></div>
+        <div><dt>分类模型</dt><dd>ResNet-18（ImageNet 预训练）+ Dropout(0.45) + Linear(512→4)</dd></div>
+        <div><dt>训练框架</dt><dd>PaddlePaddle 3.3.1（CUDA，RTX 4060）</dd></div>
+        <div><dt>数据处理</dt><dd>PIL + paddle.vision.transforms，没有用 OpenCV</dd></div>
+        <div><dt>导出</dt><dd>paddle2onnx 1.3.1 → opset 11 → 静态 QDQ 量化</dd></div>
+      </dl>
+    </article>
+
+    <!-- 03 数据集 -->
+    <article class="info-block">
+      <h3><span>03</span>数据集信息</h3>
+      <p class="info-text">
+        数据是 4 位同学用手机自拍的照片，四个情绪各拍一组，原图 238 张（最大 4896×6528）。
+        从原图到能训练的数据，一共五步：
+      </p>
+      <ol class="steps">
+        <li><b>裁剪</b>自拍构图里脸都在中间偏上，所以取一个以（宽/2，高×0.44）为中心、边长 = 0.86 × 短边的正方形，缩到 256×256。</li>
+        <li><b>去重</b>按 md5 跳过 1 张完全重复的照片，剩 237 张。</li>
+        <li><b>分组</b>用 8×8 差分哈希（dHash）把连拍、同一姿势的近重复照片并成组（汉明距离 ≤ 10），共 121 组。</li>
+        <li><b>划分</b>按「组」做 70 / 15 / 15 的分层划分，同一组绝不跨 split，避免精度虚高。</li>
+        <li><b>增强</b>只对训练集做离线增强（随机裁剪缩放 / 水平翻转 / ±12° 旋转 / 色彩抖动），每类补到 250 张；验证集和测试集一张都不增强。</li>
+      </ol>
+
+      <table class="table">
+        <thead>
+          <tr><th>划分</th><th>生气</th><th>高兴</th><th>悲伤</th><th>惊讶</th><th>图片数</th><th>独立人脸</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>训练</th><td>250</td><td>250</td><td>250</td><td>250</td><td>1000</td><td>165</td></tr>
+          <tr><th>验证</th><td>10</td><td>11</td><td>8</td><td>8</td><td>37</td><td>37</td></tr>
+          <tr><th>测试</th><td>10</td><td>10</td><td>7</td><td>8</td><td>35</td><td>35</td></tr>
+        </tbody>
+      </table>
+      <p class="info-note">
+        训练集的 1000 张里有 835 张是增强副本，它们和原图共用同一个 <code>base_id</code>，独立人脸只有 165 个。
+        清单在 <code>models/team/splits/team_files.csv</code>，一行一张图（划分、类别、来源、脸 ID、相对路径、视角序号）。
+      </p>
+
+      <figure class="figure">
+        <img src="./assets/team/dataset_overview.png" alt="数据集划分：每类每个 split 的脸数" loading="lazy" />
+        <figcaption>数据集划分（纵轴是去重后的脸数，不是图片数）</figcaption>
+      </figure>
+      <figure class="figure">
+        <img src="./assets/team/samples_train.png" alt="训练集裁剪后的人脸样例" loading="lazy" />
+        <figcaption>裁剪后的训练样例（图中是「生气」类）</figcaption>
+      </figure>
+    </article>
+
+    <!-- 04 模型架构 -->
+    <article class="info-block">
+      <h3><span>04</span>模型架构的选择</h3>
+      <ul class="bullets">
+        <li><b>为什么是 ResNet-18</b>11.19M 参数，可以直接用 ImageNet 预训练权重起步；导出并量化后只有 11.3 MB，浏览器 WASM 单张推理几十毫秒。再大的结构（ResNet-50、ConvNeXt）在这个数据量上只会更容易过拟合，页面加载也更慢。</li>
+        <li><b>分类头</b>把 ImageNet 的 1000 类全连接换成 Dropout(0.45) + Linear(512 → 4)。</li>
+        <li><b>优化器</b>AdamW，峰值学习率 3e-4，weight decay 0.05；前 5 轮线性 warmup，之后余弦退火到峰值的 1%。</li>
+        <li><b>正则</b>label smoothing 0.1、Dropout 0.45、线上增强里的随机擦除（概率 0.25）。</li>
+        <li><b>训练策略</b>每轮每张脸随机抽 4 个视角（660 张）、EMA 权重滑动平均 0.999、梯度裁剪 1.0、按 val macro-F1 选最优权重、连续 12 轮没提升就早停。</li>
+      </ul>
+    </article>
+
+    <!-- 05 训练结果 -->
+    <article class="info-block">
+      <h3><span>05</span>训练结果</h3>
+      <div class="stat-row">
+        <div class="stat-box"><span>val 准确率</span><b>94.6%</b><em>37 张 · 第 16 轮</em></div>
+        <div class="stat-box"><span>val macro-F1</span><b>0.9446</b><em>选模型用的指标</em></div>
+        <div class="stat-box"><span>test 准确率</span><b>100%</b><em>35 张</em></div>
+        <div class="stat-box"><span>test macro-F1</span><b>1.0000</b><em>四类全对</em></div>
+      </div>
+      <p class="info-text">
+        计划训练 40 轮，实际在第 28 轮触发早停（最优是第 16 轮），总用时约 4.3 分钟。
+        曲线里 EMA 权重（绿线）明显落后于原始权重（橙线）—— 0.999 的衰减对 28 轮来说太慢了，
+        所以最终选用的是原始权重。
+      </p>
+
+      <table class="table">
+        <thead>
+          <tr><th>类别</th><th>val F1</th><th>val 张数</th><th>test F1</th><th>test 张数</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>生气 angry</th><td>0.947</td><td>10</td><td>1.000</td><td>10</td></tr>
+          <tr><th>高兴 happy</th><td>0.957</td><td>11</td><td>1.000</td><td>10</td></tr>
+          <tr><th>悲伤 sad</th><td>0.941</td><td>8</td><td>1.000</td><td>7</td></tr>
+          <tr><th>惊讶 surprised</th><td>0.933</td><td>8</td><td>1.000</td><td>8</td></tr>
+        </tbody>
+      </table>
+
+      <figure class="figure">
+        <img src="./assets/team/curves.png" alt="训练曲线：loss、准确率、macro-F1、学习率" loading="lazy" />
+        <figcaption>训练曲线（28 轮）：loss / 准确率 / macro-F1 / 学习率</figcaption>
+      </figure>
+      <figure class="figure">
+        <img src="./assets/team/confusion_test.png" alt="测试集混淆矩阵" loading="lazy" />
+        <figcaption>测试集混淆矩阵（35 张，四类无混淆）</figcaption>
+      </figure>
+      <figure class="figure">
+        <img src="./assets/team/per_class_test.png" alt="测试集每类指标" loading="lazy" />
+        <figcaption>测试集每类 precision / recall / F1</figcaption>
+      </figure>
+      <figure class="figure">
+        <img src="./assets/team/reliability.png" alt="置信度校准与置信度分布" loading="lazy" />
+        <figcaption>置信度校准（左）与置信度分布（右）</figcaption>
+      </figure>
+
+      <div class="warn">
+        <h4>读这些数字时必须知道的事</h4>
+        <ol>
+          <li>测试集只有 35 张，而且 4 位同学的照片<strong>没有按人划分</strong> —— 同一个人可能同时出现在训练集和测试集里，所以 100% 说明不了泛化能力。真正要测泛化，得用没参与训练的人。</li>
+          <li>训练集的 1000 张来自 165 张原图的增强副本，独立人脸只有 165 个。</li>
+          <li>只有四类、没有「中性」：表情不到位时模型会硬判成其中一种。</li>
+          <li>ECE（置信度校准误差）0.138，概率偏自信；页面上的百分比只能当参考，不要当成精确概率。</li>
+        </ol>
+      </div>
+
+      <h4 class="sub">导出到网页</h4>
+      <table class="table">
+        <thead>
+          <tr><th>模型</th><th>体积</th><th>test 准确率</th><th>test macro-F1</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>Paddle（GPU，fp32）</th><td>44.8 MB</td><td>1.0000</td><td>1.0000</td></tr>
+          <tr><th>ONNX fp32</th><td>44.8 MB</td><td>1.0000</td><td>1.0000</td></tr>
+          <tr><th>ONNX int8（网页用这个）</th><td>11.3 MB</td><td>1.0000</td><td>1.0000</td></tr>
+        </tbody>
+      </table>
+      <p class="info-note">
+        导出的一致性校验：随机噪声 max|diff| = 5.96e-07、真实图片 2.86e-06，预测类别 100% 一致 —— 导出过程没有精度损失。
+      </p>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <div class="foot-brand">
+      <p class="foot-kicker">EXPRESSION LAB</p>
+      <strong>让机器读懂一张脸的情绪</strong>
+      <p class="foot-org">深圳信息职业技术学院 · 人工智能学院</p>
+    </div>
+
+    <div class="foot-cols">
+      <div>
+        <h4>模型</h4>
+        <p id="foot-model">小组自采数据集：ResNet-18 @224px，ONNX int8 量化（11.3 MB），推理后端为 WASM 单线程。</p>
+      </div>
+      <div>
+        <h4>已知限制</h4>
+        <p>只有四类、没有「中性」；多脸时只取面积最大的一张；侧脸超过 45° 或严重遮挡时精度明显下降。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot-base">
+    <span>4 类情绪 · ResNet-18 · ONNX int8 · WASM</span>
+  </div>
+</footer>
+
+<!-- 拍照识别 -->
+<div class="modal" id="cam" hidden>
+  <div class="modal-backdrop" data-cam-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="拍照识别">
+    <header class="modal-head">
+      <h3>拍照识别</h3>
+      <button class="icon-btn" type="button" data-cam-close aria-label="关闭">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </header>
+
+    <div class="cam-stage" id="cam-stage">
+      <video id="cam-video" playsinline muted autoplay></video>
+      <img id="cam-shot" alt="刚拍的照片" hidden />
+      <div class="cam-guide" id="cam-guide" aria-hidden="true"><span></span></div>
+      <div class="cam-hint" id="cam-hint">
+        <span class="spinner" aria-hidden="true"></span>
+        <p id="cam-hint-text">正在启动摄像头…</p>
+      </div>
+    </div>
+
+    <footer class="modal-foot">
+      <button class="btn btn-quiet" type="button" id="cam-switch" hidden>切换摄像头</button>
+      <div class="cam-actions">
+        <button class="btn" type="button" id="cam-retake" hidden>重拍</button>
+        <button class="btn btn-primary shutter" type="button" id="cam-shutter" disabled>拍照</button>
+        <button class="btn btn-primary" type="button" id="cam-use" hidden>用这张识别</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- 吉祥物：站在页面右下角，鼠标移动时会跟着视线微微转头 -->
+<div class="mascot" id="mascot" aria-hidden="true">
+  <div class="mascot-tilt" id="mascot-tilt">
+    <div class="mascot-body">
+      <span class="mascot-antenna"></span>
+      <img class="mascot-img" src="./assets/mascot.png" alt="" width="256" height="256" />
+    </div>
+    <span class="mascot-shadow"></span>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="./vendor/ort/ort.wasm.min.js"></script>
+<script src="./src/mascot.js" defer></script>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

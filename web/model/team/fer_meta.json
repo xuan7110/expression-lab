@@ -1,0 +1,66 @@
+{
+  "arch": "resnet18",
+  "img_size": 224,
+  "classes": [
+    "angry",
+    "happy",
+    "sad",
+    "surprised"
+  ],
+  "class_names_cn": {
+    "angry": "生气",
+    "happy": "高兴",
+    "sad": "悲伤",
+    "surprised": "惊讶"
+  },
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "input_name": "x",
+  "input_shape": [
+    null,
+    3,
+    224,
+    224
+  ],
+  "output_name": "linear_0.tmp_1",
+  "output_shape": [
+    null,
+    4
+  ],
+  "resize": "短边等比缩放到 img_size，再中心裁正方形（与训练 RandomResizedCrop 口径对齐）",
+  "temperature": 1.0,
+  "reject_threshold": 0.45,
+  "files": {
+    "fp32": "fer.onnx",
+    "int8": "fer_int8.onnx"
+  },
+  "file_sizes_mb": {
+    "fp32": 44.8,
+    "int8": 11.3
+  },
+  "quantize": "static",
+  "checkpoint": "models/team/checkpoints/best.pdparams",
+  "opset": 11,
+  "eval": {
+    "paddle-gpu-fp32": {
+      "acc": 1.0,
+      "macro_f1": 1.0
+    },
+    "onnx-fp32": {
+      "acc": 1.0,
+      "macro_f1": 1.0
+    },
+    "onnx-int8": {
+      "acc": 1.0,
+      "macro_f1": 1.0
+    }
+  }
+}

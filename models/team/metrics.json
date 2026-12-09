@@ -1,0 +1,163 @@
+{
+  "config": {
+    "root": "d:\\deep-learning\\综合项目",
+    "manifest": "models/team/splits/team_files.csv",
+    "classes": [
+      "angry",
+      "happy",
+      "sad",
+      "surprised"
+    ],
+    "img_size": 224,
+    "batch_size": 32,
+    "num_workers": 0,
+    "views_per_face": 4,
+    "rrc_scale_min": 0.78,
+    "rotation": 12,
+    "jitter": [
+      0.25,
+      0.25,
+      0.25,
+      0.05
+    ],
+    "erasing_prob": 0.25,
+    "arch": "resnet18",
+    "dropout": 0.45,
+    "pretrained": true,
+    "epochs": 40,
+    "lr": 0.0003,
+    "weight_decay": 0.05,
+    "warmup_epochs": 5,
+    "label_smoothing": 0.1,
+    "ema_decay": 0.999,
+    "grad_clip": 1.0,
+    "select_metric": "macro_f1",
+    "patience": 12,
+    "seed": 42,
+    "out_dir": "models/team"
+  },
+  "device": "gpu:0",
+  "best_epoch": 16,
+  "best_val_score": 0.9445999910261589,
+  "val": {
+    "acc": 0.9459459459459459,
+    "macro_f1": 0.9445999910261589,
+    "loss": 0.2225300673697446,
+    "ece": 0.16172075861290525,
+    "per_class": [
+      {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9473684210526315,
+        "support": 10
+      },
+      {
+        "precision": 0.9166666666666666,
+        "recall": 1.0,
+        "f1": 0.9565217391304348,
+        "support": 11
+      },
+      {
+        "precision": 0.8888888888888888,
+        "recall": 1.0,
+        "f1": 0.9411764705882353,
+        "support": 8
+      },
+      {
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333,
+        "support": 8
+      }
+    ],
+    "confusion": [
+      [
+        9,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        11,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        8,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        7
+      ]
+    ]
+  },
+  "test": {
+    "acc": 1.0,
+    "macro_f1": 1.0,
+    "loss": 0.1574542699115617,
+    "ece": 0.13826091520672745,
+    "per_class": [
+      {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 10
+      },
+      {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 10
+      },
+      {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 7
+      },
+      {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8
+      }
+    ],
+    "confusion": [
+      [
+        10,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        10,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        7,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        8
+      ]
+    ]
+  },
+  "test_acc_ci95": [
+    1.0,
+    1.0
+  ],
+  "tta": false
+}

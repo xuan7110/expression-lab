@@ -1,0 +1,48 @@
+# 把 web/ 目录发布到 GitHub Pages
+#
+# 为什么用 Actions 而不是「Settings → Pages → 选分支目录」：
+#   后者只能发布仓库根或 /docs，而网页在 web/ 子目录里。
+#
+# 首次使用前要做一次设置：
+#   Settings → Pages → Build and deployment → Source 选「GitHub Actions」
+#
+# 之后每次 push 到 main 都会自动重新发布，地址形如：
+#   https://<用户名>.github.io/<仓库名>/
+
+name: Deploy web to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包 web 目录
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: 发布
+        id: deployment
+        uses: actions/deploy-pages@v4

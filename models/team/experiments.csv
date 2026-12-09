@@ -1,0 +1,2 @@
+time,fingerprint,note,manifest,arch,img_size,batch_size,views_per_face,num_workers,epochs,lr,weight_decay,warmup_epochs,label_smoothing,ema_decay,grad_clip,dropout,pretrained,seed,best_epoch,best_val_score,val_acc,test_acc,test_macro_f1,test_ece
+2026-12-09 10:59:44,8300ee24c1b6,,models/team/splits/team_files.csv,resnet18,224,32,4,0,40,0.0003,0.05,5,0.1,0.999,1.0,0.45,1,42,16,0.9446,0.9459,1.0,1.0,0.1383

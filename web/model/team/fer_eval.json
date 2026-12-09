@@ -1,0 +1,43 @@
+{
+  "checkpoint": "models/team/checkpoints/best.pdparams",
+  "opset": 11,
+  "models": [
+    {
+      "name": "paddle-gpu-fp32",
+      "acc": 1.0,
+      "macro_f1": 1.0,
+      "latency_ms_per_image": 13.41,
+      "pred_hist": [
+        10,
+        10,
+        7,
+        8
+      ]
+    },
+    {
+      "name": "onnx-fp32",
+      "acc": 1.0,
+      "macro_f1": 1.0,
+      "latency_ms_per_image": 11.01,
+      "pred_hist": [
+        10,
+        10,
+        7,
+        8
+      ]
+    },
+    {
+      "name": "onnx-int8",
+      "acc": 1.0,
+      "macro_f1": 1.0,
+      "latency_ms_per_image": 12.11,
+      "pred_hist": [
+        10,
+        10,
+        7,
+        8
+      ]
+    }
+  ],
+  "n_eval": 35
+}

@@ -1,0 +1,104 @@
+人脸表情识别（4 类）· 本地网页演示
+=====================================
+
+一、怎么打开（30 秒）
+
+  1. 解压到一个英文路径下，例如 D:\fer-demo\（路径里有中文一般也没问题，
+     但个别压缩软件解压中文名会有乱码，出问题就换英文路径）
+  2. 双击【启动网页.bat】
+  3. 等一两秒，浏览器会自动打开 http://localhost:8140/
+
+  关闭：关掉那个黑窗口，或者在里面按 Ctrl+C。
+
+  注意：不要直接双击 index.html。
+  浏览器会拦掉 ES module 和模型文件的加载，页面会是白屏/报错，
+  必须通过这个本地服务打开。
+
+
+二、前提条件（只要求其中一样）
+
+  · Python 3（推荐，标准库就够，不用 pip install 任何东西）
+      https://www.python.org/downloads/  安装时勾选 "Add python.exe to PATH"
+  · Node.js LTS
+      https://nodejs.org/
+
+  启动脚本会自己按 Python → Node 的顺序找，找到哪个用哪个。
+  两个都没有的话，脚本会把上面这段提示直接打在窗口里。
+
+
+三、怎么用
+
+  · 点中间的虚线框选图，或者直接把照片拖进去
+  · 也可以点下面的四个样例按钮先看效果
+  · 结果区会显示：
+      - 原图：红框 = 检测到的人脸，黄虚线框 = 真正拿去识别的方形区域
+      - 中间：模型实际看到的 224×224 图（错了先看这里）
+      - 右侧：4 类概率、检测耗时、推理耗时
+  · 想跑自动自检（4 张样例，2 张带期望结果）：
+      浏览器打开 http://localhost:8140/?selftest=1
+
+
+四、这个 demo 是怎么工作的
+
+  上传照片
+    → MediaPipe BlazeFace 检测人脸
+    → 人脸框向外扩 20% 取正方形（超出画面就平移回来）
+       特殊情况：如果人脸已经占画面 55% 以上且接近正方形，
+                 说明图本身已是裁好的方脸，直接整图缩放、不再裁
+    → 缩放到 224×224，按训练时的 ImageNet 均值方差归一化
+    → onnxruntime-web（WASM）跑 fer_int8.onnx
+    → softmax → 概率条；最高概率 < 0.45 时显示「不确定」
+
+  全部在你的浏览器里算，照片不会上传到任何服务器。
+
+
+五、包里都是什么
+
+  启动网页.bat            双击这个
+  tools\serve_web.py      本地服务器（Python 版）
+  tools\serve_web.js      本地服务器（Node.js 版，等价）
+  web\index.html          页面
+  web\styles.css          样式
+  web\src\app.js          交互与渲染
+  web\src\detector.js     检脸 + 裁框规则
+  web\src\classifier.js   ONNX 推理与预处理
+  web\model\affectnet\fer_int8.onnx 模型（10.8 MB，int8 量化）
+  web\model\affectnet\fer_meta.json 预处理参数与类别（前端不硬编码）
+  web\model\affectnet\fer_eval.json 模型在测试集上的指标
+  web\vendor\             onnxruntime-web + MediaPipe 运行时（本地化，不依赖 CDN）
+  web\samples\            4 张样例图
+
+  总共约 40 MB，其中 29 MB 是浏览器端的运行时。
+
+
+六、常见问题
+
+  Q: 双击 bat 闪一下就没了？
+  A: 说明没找到 Python/Node。改用命令行进到这个目录，运行
+       python tools\serve_web.py 8140
+     看具体报错。
+
+  Q: 端口 8140 被占用？
+  A: 换一个：python tools\serve_web.py 8141
+
+  Q: 页面打开了但一直显示「模型加载中」？
+  A: 模型 10.8 MB，第一次要读一会儿；超过 10 秒就是出错了，
+     按 F12 看 Console 里的报错。
+
+  Q: 中性脸被判成「悲伤」？
+  A: 不是 bug。模型只有 4 类（生气/高兴/悲伤/惊讶），没有 neutral，
+     中性表情只能被归到最接近的一类。所以界面上保留了「不确定」提示。
+
+  Q: 检测不到人脸？
+  A: 换一张正脸、光线正常、脸别太小的图；侧脸超过 45° 或严重逆光
+     容易检不到。
+
+
+七、模型本身
+
+  ResNet-18 @ 224×224，4 类，Paddle 训练 → ONNX int8。
+  测试集 1000 张（按「脸」切分、无泄漏）：
+      acc 0.866 · macro-F1 0.865 · ECE 0.027
+      分域：AffectNet 0.868 / 自建数据 0.865
+  每类 F1：高兴 0.962 / 惊讶 0.882 / 生气 0.829 / 悲伤 0.794
+  主要混淆：生气 ↔ 悲伤 互错约 12%

@@ -1,0 +1,16 @@
+{
+  "raw_images": 237,
+  "exact_duplicates_skipped": [
+    "happy/f4954254d647303c47171bc1446b3514.jpg == happy/1c23ca49fde7d08adfb9580b8fea7f9a.jpg"
+  ],
+  "groups": 121,
+  "train_files": 1000,
+  "val_files": 37,
+  "test_files": 35,
+  "total_files": 1072,
+  "target_per_class": 250,
+  "crop_scale": 0.86,
+  "center_y": 0.44,
+  "seed": 42,
+  "dup_threshold": 10
+}

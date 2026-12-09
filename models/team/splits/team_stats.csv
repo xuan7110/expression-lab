@@ -1,0 +1,13 @@
+split,class,faces,files
+train,angry,45,250
+train,happy,49,250
+train,sad,34,250
+train,surprised,37,250
+val,angry,10,10
+val,happy,11,11
+val,sad,8,8
+val,surprised,8,8
+test,angry,10,10
+test,happy,10,10
+test,sad,7,7
+test,surprised,8,8

@@ -1,0 +1,34 @@
+# 数据与模型权重不入库（划分清单 models/*/splits/*.csv 要留，它是复现的依据）
+models/*/data/
+models/*/checkpoints/
+models/*/logs/
+# 由 data/ 裁剪生成的 256px 数据集：含人脸，不入公开仓库（网页样例在 web/samples/）
+models/*/dataset/
+*.pdparams
+*.pdopt
+
+# ONNX：网页真正加载的 int8 入库（GitHub Pages 部署要用）；
+# fp32 的 fer.onnx 单个 42.7MB，只留在本机，不入库也不上传
+*.onnx
+!web/model/team/fer_int8.onnx
+!web/model/affectnet/fer_int8.onnx
+
+web/node_modules/
+.pcache/
+
+# 打包产物（要发给别人时现场生成，不入库）
+dist/
+releases/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
