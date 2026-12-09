@@ -13,8 +13,17 @@ import { FilesetResolver, FaceDetector } from "../vendor/mediapipe/vision_bundle
 
 // 基准用 import.meta.url（本模块的地址），不能用 location.href：
 // 页面挂在子路径下（GitHub Pages 的 /仓库名/）时，按文档地址解析的 ../ 会跑出仓库。
-const WASM_DIR = new URL("../vendor/mediapipe/", import.meta.url).href;
-const MODEL = new URL("../vendor/mediapipe/blaze_face_short_range.tflite", import.meta.url).href;
+// 与 classifier.js 同理：线上把 MediaPipe 的 wasm（14MB）和模型切到 jsDelivr，
+// 否则检测阶段同样会卡很久。
+const CDN_BASE = "https://gcore.jsdelivr.net/gh/xuan7110/expression-lab@main/docs/web/";
+const USE_CDN = location.hostname.endsWith("github.io");
+
+const WASM_DIR = USE_CDN
+  ? CDN_BASE + "vendor/mediapipe/"
+  : new URL("../vendor/mediapipe/", import.meta.url).href;
+const MODEL = USE_CDN
+  ? CDN_BASE + "vendor/mediapipe/blaze_face_short_range.tflite"
+  : new URL("../vendor/mediapipe/blaze_face_short_range.tflite", import.meta.url).href;
 
 export class FaceCropper {
   constructor(detector) {

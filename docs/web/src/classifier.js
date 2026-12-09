@@ -26,6 +26,12 @@ export const DEFAULT_MODEL = "team";
 
 const WASM_DIR = "../vendor/ort/";
 
+// GitHub Pages 在国内下载大文件只有十几 KB/s，而 ort 的 wasm（14MB）+ 模型（11MB）
+// 加起来近 26MB，会一直卡在「正在加载分类模型」。线上把大文件切到 jsDelivr 的
+// gcore 节点（实测约 210KB/s，且支持 br 压缩）；本地/局域网仍读本地文件，开发调试不受影响。
+const CDN_BASE = "https://gcore.jsdelivr.net/gh/xuan7110/expression-lab@main/docs/web/";
+export const USE_CDN = location.hostname.endsWith("github.io");
+
 export class Classifier {
   constructor(meta, session, spec) {
     this.meta = meta;
@@ -51,11 +57,15 @@ export class Classifier {
     const spec = MODELS[model] || MODELS[DEFAULT_MODEL];
     // 基准用 import.meta.url（本模块的地址），不能用 location.href：
     // 页面挂在子路径下（GitHub Pages 的 /仓库名/）时，按文档地址解析的 ../ 会跑出仓库。
-    const base = new URL(spec.dir, import.meta.url).href;
+    const base = USE_CDN
+      ? CDN_BASE + spec.dir.replace(/^\.\.\//, "")
+      : new URL(spec.dir, import.meta.url).href;
     const meta = await (await fetch(base + "fer_meta.json")).json();
     if (typeof ort === "undefined") throw new Error("onnxruntime-web 没加载成功");
 
-    ort.env.wasm.wasmPaths = new URL(WASM_DIR, import.meta.url).href;
+    ort.env.wasm.wasmPaths = USE_CDN
+      ? CDN_BASE + "vendor/ort/"
+      : new URL(WASM_DIR, import.meta.url).href;
     ort.env.wasm.numThreads = threads;   // 单线程：不依赖 SharedArrayBuffer，普通静态服务器也能跑
     ort.env.wasm.simd = true;
     ort.env.logLevel = "error";
